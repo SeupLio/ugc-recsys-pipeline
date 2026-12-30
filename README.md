@@ -24,6 +24,7 @@
 - **真实负载压测**：`17_load_test.py` 对运行中服务发起真实并发 HTTP（300 请求 / 8 并发）：QPS 40.8、p95 340ms、零错误
 - **SQL 特征工程**：画像口径全部写在可读的 DuckDB SQL（CTE + 窗口函数 + 时间衰减）里，另有等价 pandas 兜底实现
 - **95 个 pytest 用例**：指标与 sklearn 对拍、训练/测试隔离校验、冷启动物品隔离校验、attention masking 行为校验、A/B 统计工具校验、生产化模块（护栏/缓存/实验/指标/反馈/注册表）与流式在线学习校验
+- **在线对照台与容器化部署**：新增 `/api/compare` 同用户双模型 A/B 并排对照接口（实时计算 `Jaccard@K` 重合度、均值差与排位偏移 `Δrank`）与安全响应头；交互台重构为双主题数据实验室风格（含比例流向 SVG 漏斗与内容近邻侧滑抽屉）；新增 `.github/workflows/ci.yml`、`Dockerfile`、`docker-compose.yml` 与 `infra/prometheus.yml`
 
 ---
 

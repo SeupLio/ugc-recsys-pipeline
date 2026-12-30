@@ -3,558 +3,1047 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UGC 推荐系统 · 交互式 Demo</title>
+<title>RecSys Lab — UGC Multi-Stage Recommendation Console</title>
 <style>
 :root {
-  --bg: #0b1020; --bg2: #121a33; --card: #161f3d; --line: #27335c;
-  --txt: #e8edf9; --sub: #8b97bd; --acc: #6c7cff; --acc2: #22d3ee;
-  --gold: #fbbf24; --pink: #f472b6; --green: #34d399; --hot: #fb7185;
-  --icf: #38bdf8; --tt: #a78bfa; --cold: #34d399;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --surface-3: #e9edf2;
+  --border: #dfe3eb;
+  --border-strong: #c8d0dc;
+  --ink: #0f141c;
+  --ink-2: #4b5565;
+  --ink-3: #7d8797;
+  --accent: #1d4ed8;
+  --accent-soft: rgba(29, 78, 216, 0.08);
+  --emerald: #059669;
+  --emerald-soft: rgba(5, 150, 105, 0.1);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.11);
+  --rose: #dc2626;
+  --rose-soft: rgba(220, 38, 38, 0.1);
+  --cyan: #0891b2;
+  --cyan-soft: rgba(8, 145, 178, 0.1);
+  --slate-bar: #334155;
+  --shadow-sm: 0 1px 2px rgba(15, 20, 28, 0.04);
+  --shadow-lg: 0 24px 60px rgba(15, 20, 28, 0.18);
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
+html.dark {
+  --bg: #090b0f;
+  --surface: #11141a;
+  --surface-2: #171b23;
+  --surface-3: #1e2430;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --ink: #eef1f6;
+  --ink-2: #9ba5b7;
+  --ink-3: #646f82;
+  --accent: #3b82f6;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --emerald: #10b981;
+  --emerald-soft: rgba(16, 185, 129, 0.14);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.14);
+  --rose: #f43f5e;
+  --rose-soft: rgba(244, 63, 94, 0.14);
+  --cyan: #06b6d4;
+  --cyan-soft: rgba(6, 182, 212, 0.14);
+  --slate-bar: #94a3b8;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  background: radial-gradient(1200px 600px at 80% -10%, #1b2550 0%, var(--bg) 55%);
-  color: var(--txt); font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
   min-height: 100vh;
 }
-/* ---------- 顶栏 ---------- */
-header {
-  display: flex; align-items: center; gap: 14px; padding: 14px 22px;
-  border-bottom: 1px solid var(--line); position: sticky; top: 0;
-  background: rgba(11,16,32,.92); backdrop-filter: blur(8px); z-index: 50;
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ---------- Top Studio Chrome ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  height: 52px; padding: 0 20px;
+  display: flex; align-items: center; gap: 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
-.logo { width: 34px; height: 34px; border-radius: 9px;
-  background: linear-gradient(135deg, var(--acc), var(--acc2));
-  display: grid; place-items: center; font-size: 18px; }
-header h1 { font-size: 17px; font-weight: 600; }
-header .sub { font-size: 12px; color: var(--sub); }
-.hstats { margin-left: auto; display: flex; gap: 10px; }
-.hstat { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
-  padding: 5px 10px; font-size: 11px; color: var(--sub); text-align: center; }
-.hstat b { display: block; font-size: 14px; color: var(--txt); }
-/* ---------- 布局 ---------- */
-.wrap { display: grid; grid-template-columns: 300px 1fr; gap: 16px; padding: 16px 22px; max-width: 1440px; margin: 0 auto; }
-@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
-.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
-.panel h2 { font-size: 13px; color: var(--sub); font-weight: 600; margin-bottom: 10px; letter-spacing: .5px; }
-/* ---------- 用户选择 ---------- */
-.usearch { display: flex; gap: 8px; margin-bottom: 10px; }
-.usearch input { flex: 1; background: var(--bg2); border: 1px solid var(--line); border-radius: 8px;
-  color: var(--txt); padding: 8px 10px; font-size: 13px; outline: none; }
-.usearch input:focus { border-color: var(--acc); }
-.btn { background: var(--bg2); border: 1px solid var(--line); color: var(--txt); border-radius: 8px;
-  padding: 8px 12px; font-size: 13px; cursor: pointer; transition: .15s; white-space: nowrap; }
-.btn:hover { border-color: var(--acc); color: #fff; }
-.btn.pri { background: linear-gradient(135deg, var(--acc), #8b5cf6); border: none; font-weight: 600; }
-.btn.pri:hover { filter: brightness(1.15); }
-.ulist { max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
-.urow { display: flex; gap: 8px; align-items: center; padding: 7px 10px; cursor: pointer;
-  border-bottom: 1px solid #1c2647; font-size: 12.5px; transition: background .12s; }
-.urow:hover { background: var(--bg2); }
-.urow.on { background: #1d2a58; box-shadow: inset 3px 0 0 var(--acc); }
-.urow .uid { color: var(--acc2); font-family: ui-monospace, monospace; min-width: 40px; }
-.urow .umeta { color: var(--sub); margin-left: auto; font-size: 11px; }
-.uprofile { margin-top: 12px; }
-.umeta-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.chip { background: var(--bg2); border: 1px solid var(--line); border-radius: 99px;
-  padding: 3px 10px; font-size: 11.5px; color: var(--sub); }
-.chip b { color: var(--txt); }
-.gbar-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 11.5px; }
-.gbar-row .gl { width: 74px; color: var(--sub); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gbar-row .gt { flex: 1; height: 8px; background: var(--bg2); border-radius: 4px; overflow: hidden; }
-.gbar-row .gt i { display: block; height: 100%; border-radius: 4px;
-  background: linear-gradient(90deg, var(--acc), var(--acc2)); }
-.gbar-row .gv { width: 40px; color: var(--sub); font-family: ui-monospace, monospace; }
-.hist { display: flex; gap: 8px; overflow-x: auto; padding-top: 8px; }
-.hcard { min-width: 130px; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px;
-  padding: 8px 10px; font-size: 11.5px; }
-.hcard .t { font-weight: 600; font-size: 12px; margin-bottom: 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.hcard .g { color: var(--sub); font-size: 10.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.hcard .r { color: var(--gold); font-size: 11px; margin-top: 3px; }
-/* ---------- 控制条 ---------- */
-.ctrls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-.seg { display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
-.seg button { background: none; border: none; color: var(--sub); padding: 7px 13px; font-size: 12.5px;
-  cursor: pointer; transition: .15s; }
-.seg button.on { background: var(--acc); color: #fff; font-weight: 600; }
-.ctl { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--sub); }
-.ctl input[type=range] { width: 110px; accent-color: var(--acc); }
-.ctl b { color: var(--txt); font-family: ui-monospace, monospace; min-width: 34px; }
-.switch { position: relative; width: 40px; height: 22px; background: var(--bg2); border: 1px solid var(--line);
-  border-radius: 99px; cursor: pointer; transition: .2s; }
-.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
-  border-radius: 50%; background: var(--sub); transition: .2s; }
-.switch.on { background: var(--acc); border-color: var(--acc); }
-.switch.on::after { left: 20px; background: #fff; }
-#goBtn { margin-left: auto; }
-/* ---------- 延迟面板 ---------- */
-.analyze { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-@media (max-width: 1100px) { .analyze { grid-template-columns: 1fr; } }
-.lbar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); margin: 8px 0 6px; }
-.lbar i { display: grid; place-items: center; font-size: 10px; color: #fff; min-width: 0; overflow: hidden; transition: width .4s; }
-.lbar .lhot { background: var(--hot); } .lbar .licf { background: var(--icf); }
-.lbar .ltt { background: var(--tt); } .lbar .lrank { background: var(--gold); color: #333; }
-.lbar .lrr { background: var(--green); color: #063; }
-.llist { font-size: 11.5px; color: var(--sub); line-height: 1.8; }
-.llist .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
-.ltotal { font-size: 22px; font-weight: 700; font-family: ui-monospace, monospace; }
-.ltotal small { font-size: 11px; color: var(--sub); font-weight: 400; }
-.funnel { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.fnode { background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; text-align: center; }
-.fnode b { display: block; font-size: 16px; font-family: ui-monospace, monospace; }
-.fnode span { font-size: 10.5px; color: var(--sub); }
-.farrow { color: var(--sub); font-size: 14px; }
-.fnode.hot b { color: var(--hot); } .fnode.icf b { color: var(--icf); }
-.fnode.tt b { color: var(--tt); } .fnode.cold b { color: var(--green); } .fnode.fuse b { color: var(--gold); }
-.dvgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.dvbox { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
-.dvbox h3 { font-size: 11px; color: var(--sub); font-weight: 600; margin-bottom: 6px; }
-.dvbox .big { font-size: 20px; font-family: ui-monospace, monospace; }
-.dvbox .cap { font-size: 10.5px; color: var(--sub); }
-.dvbox.hl { border-color: var(--green); }
-.dvbox.hl .big { color: var(--green); }
-/* ---------- 结果区 ---------- */
-.results-head { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 12px; }
-.results-head h2 { font-size: 15px; color: var(--txt); }
-.results-head .hint { font-size: 11.5px; color: var(--sub); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 12px; }
-.mcard { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
-  cursor: pointer; transition: transform .15s, border-color .15s; position: relative; }
-.mcard:hover { transform: translateY(-3px); border-color: var(--acc); }
-.mcard .rk { position: absolute; top: -8px; left: -8px; width: 26px; height: 26px; border-radius: 8px;
-  background: linear-gradient(135deg, var(--acc), #8b5cf6); display: grid; place-items: center;
-  font-size: 12px; font-weight: 700; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
-.mcard .t { font-size: 14px; font-weight: 600; margin: 2px 0 6px; min-height: 38px; }
-.mcard .g { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-.gtag { font-size: 10px; color: var(--sub); background: var(--card); border: 1px solid var(--line);
-  border-radius: 4px; padding: 1px 6px; }
-.why { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
-.why i { font-style: normal; font-size: 10px; padding: 1.5px 7px; border-radius: 99px; font-weight: 600; }
-.why .w-hot { background: rgba(251,113,133,.15); color: var(--hot); border: 1px solid rgba(251,113,133,.35); }
-.why .w-icf { background: rgba(56,189,248,.12); color: var(--icf); border: 1px solid rgba(56,189,248,.35); }
-.why .w-tt { background: rgba(167,139,250,.12); color: var(--tt); border: 1px solid rgba(167,139,250,.35); }
-.why .w-cold { background: rgba(52,211,153,.12); color: var(--cold); border: 1px solid rgba(52,211,153,.35); }
-.sbar { height: 7px; border-radius: 4px; background: var(--card); overflow: hidden; }
-.sbar i { display: block; height: 100%; border-radius: 4px;
-  background: linear-gradient(90deg, var(--acc2), var(--acc)); }
-.mrow { display: flex; justify-content: space-between; font-size: 11px; color: var(--sub); margin-top: 6px; }
-.mrow b { color: var(--txt); font-family: ui-monospace, monospace; }
-.mrow .star { color: var(--gold); }
-.coldflag { position: absolute; top: 10px; right: 12px; font-size: 10px; color: var(--cold);
-  border: 1px dashed var(--cold); border-radius: 5px; padding: 1px 6px; }
-/* ---------- 重排前后对比 ---------- */
-.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
-.cmp .panel { padding: 10px 12px; }
-.cmp ol { list-style: none; }
-.cmp li { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-size: 12px;
-  border-bottom: 1px dashed #1e2a52; }
-.cmp li .n { color: var(--sub); width: 20px; font-family: ui-monospace, monospace; }
-.cmp li .tt2 { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.cmp li .sc { color: var(--acc2); font-family: ui-monospace, monospace; font-size: 11px; }
-.cmp .up { color: var(--green); font-size: 10px; } .cmp .down { color: var(--hot); font-size: 10px; }
-/* ---------- 模态框 ---------- */
-.modal-mask { position: fixed; inset: 0; background: rgba(5,8,18,.72); display: none;
-  place-items: center; z-index: 100; backdrop-filter: blur(4px); }
-.modal-mask.show { display: grid; }
-.modal { width: min(860px, 94vw); max-height: 88vh; overflow-y: auto; background: var(--card);
-  border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
-.modal h3 { font-size: 17px; margin-bottom: 4px; }
-.modal .msub { color: var(--sub); font-size: 12px; margin-bottom: 14px; }
-.modal .mstats { display: flex; gap: 10px; margin-bottom: 14px; }
-.modal .close { float: right; cursor: pointer; color: var(--sub); font-size: 20px; }
-.modal .close:hover { color: var(--txt); }
-.sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-.scard { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; }
-.scard:hover { border-color: var(--acc2); }
-.scard .t { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-.scard .sim { font-size: 11px; color: var(--acc2); font-family: ui-monospace, monospace; }
-.scard .g { font-size: 10.5px; color: var(--sub); margin-top: 3px; }
-.loading { text-align: center; color: var(--sub); padding: 40px; font-size: 13px; }
-.spin { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--line);
-  border-top-color: var(--acc); border-radius: 50%; animation: r 1s linear infinite; vertical-align: -4px; margin-right: 8px; }
-@keyframes r { to { transform: rotate(360deg); } }
-.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
-  background: #7f1d2d; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px;
-  transition: .3s; z-index: 200; opacity: 0; }
-.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-.empty { color: var(--sub); text-align: center; padding: 50px 0; font-size: 13px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-name { font-size: 14px; font-weight: 650; letter-spacing: -0.02em; }
+.brand-tag {
+  font-family: var(--font-mono); font-size: 10px; color: var(--ink-3);
+  border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px;
+}
+.nav-tabs {
+  display: flex; align-items: center; gap: 2px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 3px;
+}
+.nav-tab {
+  border: 0; background: transparent; color: var(--ink-2);
+  padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 500;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: .15s;
+}
+.nav-tab:hover { color: var(--ink); }
+.nav-tab.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
 
-/* ---------- 卡片反馈按钮 ---------- */
-.mrow .fb { display: flex; gap: 4px; }
-.mrow .fb i { font-style: normal; cursor: pointer; font-size: 14px; opacity: .55;
-  transition: .15s; padding: 0 3px; }
-.mrow .fb i:hover { opacity: 1; transform: scale(1.25); }
-.mrow code { background: #0d1428; padding: 1px 5px; border-radius: 5px;
-  font-family: ui-monospace, monospace; font-size: 11px; color: var(--acc2); }
-.hint code { background: #0d1428; padding: 0 4px; border-radius: 4px;
-  font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--acc2); }
-a { color: var(--acc2); text-decoration: none; }
+.top-telemetry { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.t-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface-2); font-size: 11px; color: var(--ink-2);
+}
+.t-pill b { color: var(--ink); font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); }
+.icon-btn {
+  width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink-2); cursor: pointer;
+  display: inline-grid; place-items: center; transition: .15s;
+}
+.icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
 
-/* ---------- 生产运维面板 ---------- */
-.opscards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 8px; margin: 10px 0; }
-.opscard { background: #0d1428; border: 1px solid var(--line); border-radius: 10px;
-  padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
-.opscard span { font-size: 11px; color: var(--sub); }
-.opscard b { font-size: 16px; font-weight: 700; }
-.opscard i { font-size: 10.5px; color: var(--sub); font-style: normal; }
-.opsgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
-.opscol { background: #0d1428; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
-.opscol h3 { font-size: 12.5px; color: var(--txt); margin-bottom: 8px; font-weight: 600; }
-.optable { width: 100%; border-collapse: collapse; font-size: 12px; }
-.optable th { text-align: left; color: var(--sub); font-weight: 500; font-size: 11px;
-  padding: 3px 6px 6px 0; border-bottom: 1px solid var(--line); }
-.optable td { padding: 5px 6px 5px 0; border-bottom: 1px solid #1a2340; }
-.regrow { display: flex; align-items: center; gap: 8px; padding: 6px 8px;
-  border-radius: 8px; margin-bottom: 5px; background: #111a33; font-size: 12.5px; }
-.regrow.prod { border: 1px solid var(--green); background: rgba(52,211,153,.08); }
-.regrow .stage { font-size: 10.5px; padding: 1px 7px; border-radius: 99px;
-  background: var(--line); color: var(--sub); }
-.regrow.prod .stage { background: var(--green); color: #06281c; font-weight: 700; }
-.regrow .hint { flex: 1; }
-button.mini { background: var(--acc); color: #fff; border: 0; border-radius: 6px;
-  padding: 4px 10px; font-size: 11.5px; cursor: pointer; }
-button.mini.warn { background: transparent; border: 1px solid var(--hot); color: var(--hot);
-  margin-top: 6px; }
-button.mini:hover { filter: brightness(1.2); }
-.pbrow { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 12px; }
-.pbrow > span { width: 26px; color: var(--sub); font-family: ui-monospace, monospace; }
-.pbbar { flex: 1; height: 10px; background: #111a33; border-radius: 99px; overflow: hidden; }
-.pbbar i { display: block; height: 100%;
-  background: linear-gradient(90deg, var(--acc), var(--acc2)); border-radius: 99px; }
-.pbrow b { width: 48px; text-align: right; font-family: ui-monospace, monospace; font-size: 11.5px; }
+/* ---------- Shell Layout ---------- */
+.shell {
+  max-width: 1540px; margin: 0 auto; padding: 16px 20px 32px;
+  display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 16px;
+}
+@media (max-width: 980px) { .shell { grid-template-columns: 1fr; } .top-telemetry .t-pill.hide-sm { display: none; } }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: var(--shadow-sm);
+}
+.card-hd {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 14px; border-bottom: 1px solid var(--border);
+}
+.card-title {
+  font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px;
+}
+.card-bd { padding: 14px; }
+
+/* ---------- Sidebar: Cohort & Persona ---------- */
+.sidebar { display: flex; flex-direction: column; gap: 14px; }
+.search-row { display: flex; gap: 6px; margin-bottom: 10px; }
+.input-wrap { position: relative; flex: 1; }
+.input-wrap svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
+.input-wrap input {
+  width: 100%; height: 32px; padding: 0 10px 0 28px;
+  border: 1px solid var(--border); border-radius: 7px; background: var(--surface-2);
+  color: var(--ink); font-size: 12px; outline: none; font-family: var(--font-mono);
+}
+.input-wrap input:focus { border-color: var(--accent); background: var(--surface); }
+.btn {
+  height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 500;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: .15s; white-space: nowrap;
+}
+.btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.btn.primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.btn.primary:hover { opacity: 0.9; }
+.btn.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn.accent:hover { filter: brightness(1.08); }
+.btn.sm { height: 26px; padding: 0 9px; font-size: 11px; }
+.btn.danger { color: var(--rose); border-color: rgba(220, 38, 38, 0.3); }
+.btn.danger:hover { background: var(--rose-soft); }
+
+.u-list {
+  max-height: 230px; overflow-y: auto; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--surface-2);
+}
+.u-row {
+  display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer;
+  border-bottom: 1px solid var(--border); font-size: 12px; transition: background .1s;
+}
+.u-row:last-child { border-bottom: 0; }
+.u-row:hover { background: var(--surface); }
+.u-row.on { background: var(--accent-soft); box-shadow: inset 2.5px 0 0 var(--accent); }
+.u-row .uid { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--accent); min-width: 44px; }
+.u-row .occ { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-row .meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); }
+
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+.tag {
+  font-size: 11px; color: var(--ink-2); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 5px; padding: 2px 7px;
+}
+.tag b { color: var(--ink); font-family: var(--font-mono); }
+
+.sec-lbl {
+  font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--ink-3); margin: 12px 0 6px;
+}
+.gbar { display: grid; grid-template-columns: 70px 1fr 34px; align-items: center; gap: 8px; margin: 4px 0; font-size: 11.5px; }
+.gbar .gn { color: var(--ink-2); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gbar .gt { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.gbar .gt i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.gbar .gv { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); text-align: right; }
+
+.hist-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; }
+.h-item {
+  min-width: 132px; max-width: 145px; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; transition: .12s;
+}
+.h-item:hover { border-color: var(--accent); background: var(--surface); }
+.h-item .ht { font-size: 11.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-item .hg { font-size: 10px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.h-item .hr { font-family: var(--font-mono); font-size: 10.5px; color: var(--amber); margin-top: 4px; font-weight: 600; }
+
+/* ---------- Main Area Views ---------- */
+.main-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.view { display: none; flex-direction: column; gap: 14px; }
+.view.on { display: flex; }
+
+/* Control Deck */
+.ctrl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.seg {
+  display: inline-flex; border: 1px solid var(--border); border-radius: 7px;
+  background: var(--surface-2); padding: 2px;
+}
+.seg button {
+  border: 0; background: transparent; color: var(--ink-2);
+  padding: 5px 11px; border-radius: 5px; font-size: 12px; font-weight: 500;
+  cursor: pointer; transition: .12s;
+}
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); font-weight: 600; }
+.ctl { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-2); }
+.ctl input[type=range] { width: 92px; accent-color: var(--accent); cursor: pointer; }
+.ctl b { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink); min-width: 30px; }
+.switch {
+  width: 34px; height: 19px; border-radius: 99px; border: 1px solid var(--border-strong);
+  background: var(--surface-2); position: relative; cursor: pointer; transition: .15s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
+  border-radius: 50%; background: var(--ink-3); transition: .15s;
+}
+.switch.on { background: var(--accent); border-color: var(--accent); }
+.switch.on::after { left: 17px; background: #fff; }
+
+/* 3-Column Engineering Telemetry Row */
+.telem-grid { display: grid; grid-template-columns: 1.05fr 1.25fr 0.9fr; gap: 14px; }
+@media (max-width: 1200px) { .telem-grid { grid-template-columns: 1fr; } }
+
+.lat-bar {
+  display: flex; height: 10px; border-radius: 5px; overflow: hidden;
+  background: var(--surface-2); margin: 4px 0 10px; gap: 1px;
+}
+.lat-bar i { display: block; height: 100%; transition: width .3s; }
+.c-hot { background: #e11d48; }
+.c-icf { background: #0284c7; }
+.c-tt { background: #2563eb; }
+.c-rank { background: #d97706; }
+.c-rr { background: #059669; }
+
+.lat-legend { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 12px; font-size: 11.5px; color: var(--ink-2); }
+.lat-legend .row { display: flex; align-items: center; justify-content: space-between; }
+.lat-legend .dot { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 6px; }
+.lat-total {
+  margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
+  display: flex; align-items: baseline; justify-content: space-between;
+}
+.lat-total .big { font-family: var(--font-mono); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.lat-total .sub { font-size: 11px; color: var(--ink-3); }
+
+/* Sankey / Flow Funnel SVG */
+.funnel-svg { width: 100%; height: 132px; display: block; }
+
+/* Diversity comparison boxes */
+.div-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.div-box {
+  border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+  background: var(--surface-2);
+}
+.div-box.active { border-color: rgba(5, 150, 105, 0.45); background: var(--emerald-soft); }
+.div-box .k { font-size: 10.5px; color: var(--ink-2); }
+.div-box .v { font-family: var(--font-mono); font-size: 20px; font-weight: 700; margin-top: 3px; }
+.div-box.active .v { color: var(--emerald); }
+.div-box .s { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); margin-top: 2px; }
+
+/* ---------- Recommendation Feed ---------- */
+.req-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-2); }
+.pill-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--font-mono); font-size: 10.5px; padding: 2px 7px;
+  border-radius: 5px; border: 1px solid var(--border); background: var(--surface-2);
+}
+.pill-badge.ok { color: var(--emerald); border-color: rgba(5,150,105,.35); background: var(--emerald-soft); }
+.pill-badge.warn { color: var(--amber); border-color: rgba(217,119,6,.35); background: var(--amber-soft); }
+
+.rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 12px; }
+.item-card {
+  position: relative; overflow: hidden;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--surface);
+  padding: 13px 14px 12px; cursor: pointer; transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.item-card::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2.5px;
+  background: var(--card-accent, var(--accent)); opacity: 0.7;
+}
+.item-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15,20,28,.07); }
+.ic-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.ic-rank {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  color: var(--ink-3); letter-spacing: 0.02em;
+}
+.ic-cold {
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 600;
+  color: var(--emerald); background: var(--emerald-soft); border: 1px solid rgba(5,150,105,.3);
+  border-radius: 4px; padding: 1px 5px;
+}
+.ic-title {
+  font-size: 13.5px; font-weight: 650; line-height: 1.35; color: var(--ink);
+  min-height: 36px; margin-bottom: 7px; letter-spacing: -0.01em;
+}
+.ic-genres { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.ic-genre {
+  font-size: 10px; color: var(--ink-2); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px;
+}
+.ic-why { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.ch-tag {
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 600;
+  padding: 1.5px 6px; border-radius: 4px;
+}
+.ch-hot { background: var(--rose-soft); color: var(--rose); }
+.ch-icf { background: var(--cyan-soft); color: var(--cyan); }
+.ch-tt { background: var(--accent-soft); color: var(--accent); }
+.ch-cold { background: var(--emerald-soft); color: var(--emerald); }
+
+.score-bar { height: 4px; background: var(--surface-2); border-radius: 2px; overflow: hidden; margin-bottom: 8px; }
+.score-bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.ic-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--ink-2); }
+.ic-foot b { color: var(--ink); font-family: var(--font-mono); }
+.fb-btns { display: inline-flex; gap: 4px; }
+.fb-btn {
+  width: 24px; height: 24px; border-radius: 5px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--ink-2); cursor: pointer;
+  display: inline-grid; place-items: center; transition: .12s;
+}
+.fb-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.fb-btn.down:hover { border-color: var(--rose); color: var(--rose); background: var(--rose-soft); }
+.ic-rating { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); margin-top: 5px; }
+.ic-rating span { color: var(--amber); font-weight: 600; }
+
+/* MMR Diff Table */
+.diff-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+@media (max-width: 820px) { .diff-wrap { grid-template-columns: 1fr; } }
+.diff-list { list-style: none; }
+.diff-list li {
+  display: flex; align-items: center; gap: 8px; padding: 6px 0;
+  border-bottom: 1px solid var(--border); font-size: 12px;
+}
+.diff-list li:last-child { border-bottom: 0; }
+.diff-n { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); width: 22px; }
+.diff-t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.delta {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+  padding: 1px 5px; border-radius: 4px;
+}
+.delta.up { background: var(--emerald-soft); color: var(--emerald); }
+.delta.dn { background: var(--rose-soft); color: var(--rose); }
+.delta.new { background: var(--accent-soft); color: var(--accent); }
+.diff-s { font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); }
+
+/* ---------- Split-View Comparator ---------- */
+.cmp-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 820px) { .cmp-kpis { grid-template-columns: repeat(2, 1fr); } }
+.kpi-box { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 11px 13px; }
+.kpi-box .k { font-size: 11px; color: var(--ink-2); }
+.kpi-box .v { font-family: var(--font-mono); font-size: 20px; font-weight: 700; margin-top: 2px; }
+.kpi-box .s { font-size: 10.5px; color: var(--ink-3); margin-top: 2px; }
+
+.cmp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 900px) { .cmp-cols { grid-template-columns: 1fr; } }
+
+/* ---------- Ops Console ---------- */
+.ops-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+.ops-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.tbl th {
+  text-align: left; font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+  color: var(--ink-3); padding: 6px 6px 8px 0; border-bottom: 1px solid var(--border);
+}
+table.tbl td { padding: 7px 6px 7px 0; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+table.tbl tr:last-child td { border-bottom: 0; }
+
+.reg-row {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); margin-bottom: 7px;
+}
+.reg-row.prod { border-color: rgba(5,150,105,.45); background: var(--emerald-soft); }
+.reg-stage {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+  padding: 2px 7px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border); color: var(--ink-2);
+}
+.reg-row.prod .reg-stage { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+
+.pb-row { display: grid; grid-template-columns: 28px 1fr 48px; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 11.5px; }
+.pb-track { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.pb-track i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+
+/* ---------- Slide-Over Inspector Drawer ---------- */
+.drawer-mask {
+  position: fixed; inset: 0; background: rgba(9, 11, 15, 0.45);
+  backdrop-filter: blur(3px); z-index: 80; display: none; justify-content: flex-end;
+}
+.drawer-mask.show { display: flex; }
+.drawer {
+  width: min(520px, 95vw); height: 100%; background: var(--surface);
+  border-left: 1px solid var(--border); box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.drawer-hd {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+}
+.drawer-bd { flex: 1; overflow-y: auto; padding: 18px; }
+.sim-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+.sim-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+  cursor: pointer; transition: .12s;
+}
+.sim-row:hover { border-color: var(--accent); background: var(--surface); }
+
+.empty { padding: 36px 16px; text-align: center; color: var(--ink-3); font-size: 12.5px; }
+.toast {
+  position: fixed; bottom: 20px; right: 20px; z-index: 120;
+  background: var(--ink); color: var(--surface); padding: 9px 14px;
+  border-radius: 8px; font-size: 12px; font-weight: 500; box-shadow: var(--shadow-lg);
+  transform: translateY(16px); opacity: 0; pointer-events: none; transition: .2s;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">🎬</div>
-  <div>
-    <h1>UGC 内容推荐系统</h1>
-    <div class="sub">召回 → 精排 → 重排 全链路本地交互演示</div>
+
+<header class="topbar">
+  <div class="brand">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" stroke-width="1.75" opacity="0.25"/>
+      <path d="M7 16V11M12 16V7M17 16V13" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+    <span class="brand-name">RecSys Lab</span>
+    <span class="brand-tag">SERVING ENGINE</span>
   </div>
-  <div class="hstats">
-    <div class="hstat"><b id="sUsers">—</b>用户</div>
-    <div class="hstat"><b id="sItems">—</b>内容</div>
-    <div class="hstat"><b id="sCold">—</b>冷启动</div>
-    <div class="hstat"><b id="sLat">—</b>端到端</div>
+
+  <nav class="nav-tabs" role="tablist">
+    <button class="nav-tab on" data-view="workbench">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      推荐实验台
+    </button>
+    <button class="nav-tab" data-view="compare">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M4 7h5M4 12h5M4 17h5M15 7h5M15 12h5M15 17h5"/></svg>
+      双模型 A/B 对照
+    </button>
+    <button class="nav-tab" data-view="ops">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      观测与注册表
+    </button>
+  </nav>
+
+  <div class="top-telemetry">
+    <span class="t-pill hide-sm">Users <b id="sUsers">—</b></span>
+    <span class="t-pill hide-sm">Items <b id="sItems">—</b></span>
+    <span class="t-pill hide-sm">Cold <b id="sCold">—</b></span>
+    <span class="t-pill"><span class="pulse-dot"></span>E2E <b id="sLat">—</b></span>
+    <button class="icon-btn" id="themeBtn" title="切换浅色 / 暗黑曜石外观" aria-label="切换主题">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
   </div>
 </header>
 
-<div class="wrap">
-  <!-- ============ 左栏：用户 ============ -->
-  <aside style="display:flex; flex-direction:column; gap:14px;">
-    <div class="panel">
-      <h2>👤 选择用户</h2>
-      <div class="usearch">
-        <input id="uSearch" type="text" placeholder="搜索用户 ID…">
-        <button class="btn" id="randBtn" title="随机换一个用户">🎲 随机</button>
+<div class="shell">
+  <!-- Left Rail: User Cohort & Persona -->
+  <aside class="sidebar">
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          目标用户群
+        </span>
+        <button class="btn sm" id="randBtn">随机采样</button>
       </div>
-      <div class="ulist" id="uList"><div class="loading">加载中…</div></div>
+      <div class="card-bd">
+        <div class="search-row">
+          <div class="input-wrap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="uSearch" type="text" placeholder="按用户 ID 过滤…">
+          </div>
+        </div>
+        <div class="u-list" id="uList"><div class="empty">加载用户样本…</div></div>
+      </div>
     </div>
-    <div class="panel uprofile" id="uProfile"></div>
+
+    <div class="card" id="uProfileCard">
+      <div class="card-hd">
+        <span class="card-title">用户画像与兴趣分布</span>
+        <span class="mono" style="font-size:11px;color:var(--accent)" id="profUid">—</span>
+      </div>
+      <div class="card-bd" id="uProfile"><div class="empty">选择用户后加载实时画像</div></div>
+    </div>
   </aside>
 
-  <!-- ============ 主区 ============ -->
-  <main style="display:flex; flex-direction:column; gap:14px; min-width:0;">
-    <div class="panel">
-      <div class="ctrls">
-        <div class="seg" id="modelSeg">
-          <button data-m="auto" class="on">🧪 分桶实验</button>
-          <button data-m="deepfm">DeepFM</button>
-          <button data-m="din">DIN</button>
-          <button data-m="esmm">ESMM</button>
+  <!-- Main Workspace -->
+  <main class="main-col">
+    <!-- VIEW 1: WORKBENCH -->
+    <section class="view on" id="view-workbench">
+      <div class="card">
+        <div class="card-bd ctrl-bar">
+          <div class="seg" id="modelSeg">
+            <button data-m="auto" class="on">分层实验</button>
+            <button data-m="deepfm">DeepFM</button>
+            <button data-m="din">DIN</button>
+            <button data-m="esmm">ESMM</button>
+          </div>
+          <div class="ctl">Top-N <input type="range" id="topnR" min="5" max="20" step="5" value="10"><b id="topnV">10</b></div>
+          <div class="ctl">MMR 重排 <div class="switch on" id="mmrSw"></div></div>
+          <div class="ctl">λ <input type="range" id="lamR" min="0" max="1" step="0.05" value="0.7"><b id="lamV">0.70</b></div>
+          <div class="ctl">冷启配额 <input type="range" id="coldR" min="0" max="10" step="1" value="0"><b id="coldV">0</b></div>
+          <button class="btn primary" id="goBtn" style="margin-left:auto">执行召回与排序</button>
         </div>
-        <div class="ctl">Top-N <input type="range" id="topnR" min="5" max="20" step="5" value="10"><b id="topnV">10</b></div>
-        <div class="ctl">MMR <div class="switch on" id="mmrSw"></div></div>
-        <div class="ctl">λ <input type="range" id="lamR" min="0" max="1" step="0.05" value="0.7" disabled><b id="lamV">0.70</b></div>
-        <div class="ctl">冷启扶持 <input type="range" id="coldR" min="0" max="10" step="1" value="0"><b id="coldV">0</b></div>
-        <button class="btn pri" id="goBtn">⚡ 推荐</button>
       </div>
-    </div>
 
-    <div class="analyze">
-      <div class="panel">
-        <h2>⏱ 请求延迟分解</h2>
-        <div class="lbar" id="lbar"></div>
-        <div class="llist" id="llist"></div>
-        <div class="ltotal" id="ltotal">— <small>ms 端到端</small></div>
-      </div>
-      <div class="panel">
-        <h2>🛗 召回漏斗（候选数）</h2>
-        <div class="funnel" id="funnel"></div>
-      </div>
-      <div class="panel">
-        <h2>🧬 多样性（重排前后）</h2>
-        <div class="dvgrid" id="dvg"></div>
-      </div>
-    </div>
+      <div class="telem-grid">
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title">阶段延迟剖析</span>
+            <span class="mono" style="font-size:10.5px;color:var(--ink-3)" id="recallSub">—</span>
+          </div>
+          <div class="card-bd">
+            <div class="lat-bar" id="lbar"></div>
+            <div class="lat-legend" id="llist"></div>
+            <div class="lat-total">
+              <span class="big" id="ltotal">—</span>
+              <span class="sub">ms 端到端响应</span>
+            </div>
+          </div>
+        </div>
 
-    <div class="panel">
-      <div class="results-head">
-        <h2>🎯 为用户 <span id="curUid">—</span> 生成的推荐</h2>
-        <span class="hint" id="reqInfo">点击卡片查看「看了又看」· 👍/👎 反馈会进入事件流</span>
-      </div>
-      <div class="grid" id="rGrid"><div class="empty">从左侧选择一个用户，点击「⚡ 推荐」</div></div>
-      <div class="cmp" id="cmpWrap" style="display:none">
-        <div class="panel"><h2>重排前 · 粯CTR 排序</h2><ol id="cmpBefore"></ol></div>
-        <div class="panel"><h2>重排后 · MMR 多样性</h2><ol id="cmpAfter"></ol></div>
-      </div>
-    </div>
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title">多路召回 → 融合 → 曝光漏斗</span>
+            <span class="mono" style="font-size:10.5px;color:var(--ink-3)" id="guardSub">—</span>
+          </div>
+          <div class="card-bd" style="padding:10px 14px">
+            <div id="funnel"></div>
+          </div>
+        </div>
 
-    <!-- ============ 生产运维面板 ============ -->
-    <div class="panel" id="opsPanel">
-      <div class="results-head">
-        <h2>📡 生产运维面板（可观测性 / 实验分流 / 模型注册表 / 反馈闭环）</h2>
-        <span class="hint">每 5s 刷新 · <a href="/api/ops/prometheus" target="_blank">Prometheus 指标</a> · <a href="/api/health" target="_blank">健康检查</a></span>
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title">多样性与类目覆盖</span>
+            <span class="mono" style="font-size:10.5px;color:var(--ink-3)" id="mmrTag">MMR</span>
+          </div>
+          <div class="card-bd">
+            <div class="div-pair" id="dvg"></div>
+          </div>
+        </div>
       </div>
-      <div class="opscards" id="opsCards"><div class="empty">等待数据…</div></div>
-      <div class="opsgrid">
-        <div class="opscol" id="opsRegistry"></div>
-        <div class="opscol" id="opsArms"></div>
-        <div class="opscol" id="opsPosBias"></div>
+
+      <div class="card">
+        <div class="card-hd" style="flex-wrap:wrap">
+          <span class="card-title">推荐排序结果 · 用户 <span id="curUid" class="mono" style="color:var(--accent)">—</span></span>
+          <div class="req-meta" id="reqInfo">点击任意卡片打开内容相似度侧栏，点赞/踩实时写入事件流</div>
+        </div>
+        <div class="card-bd">
+          <div class="rec-grid" id="rGrid"><div class="empty">正在初始化推荐请求…</div></div>
+          <div class="diff-wrap" id="cmpWrap" style="display:none">
+            <div class="card" style="box-shadow:none">
+              <div class="card-hd"><span class="card-title">精排原序（pCTR）</span></div>
+              <div class="card-bd"><ol class="diff-list" id="cmpBefore"></ol></div>
+            </div>
+            <div class="card" style="box-shadow:none">
+              <div class="card-hd"><span class="card-title">MMR 重排后序列与位次偏移</span></div>
+              <div class="card-bd"><ol class="diff-list" id="cmpAfter"></ol></div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <!-- VIEW 2: DUAL-MODEL A/B COMPARATOR -->
+    <section class="view" id="view-compare">
+      <div class="card">
+        <div class="card-bd ctrl-bar">
+          <span class="card-title">同用户双模型并排对照</span>
+          <div class="ctl">
+            左侧 Baseline
+            <div class="seg" id="cmpLeftSeg">
+              <button data-m="deepfm" class="on">DeepFM</button>
+              <button data-m="din">DIN</button>
+              <button data-m="esmm">ESMM</button>
+            </div>
+          </div>
+          <div class="ctl">
+            右侧 Treatment
+            <div class="seg" id="cmpRightSeg">
+              <button data-m="deepfm">DeepFM</button>
+              <button data-m="din" class="on">DIN</button>
+              <button data-m="esmm">ESMM</button>
+            </div>
+          </div>
+          <button class="btn accent" id="runCmpBtn" style="margin-left:auto">对比两套模型</button>
+        </div>
+      </div>
+
+      <div class="cmp-kpis" id="cmpKpis"></div>
+      <div class="cmp-cols">
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title" id="cmpLeftTitle">Left Model</span>
+            <span class="mono" style="font-size:11px;color:var(--ink-3)" id="cmpLeftMeta">—</span>
+          </div>
+          <div class="card-bd"><ol class="diff-list" id="cmpLeftList"></ol></div>
+        </div>
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title" id="cmpRightTitle">Right Model</span>
+            <span class="mono" style="font-size:11px;color:var(--ink-3)" id="cmpRightMeta">—</span>
+          </div>
+          <div class="card-bd"><ol class="diff-list" id="cmpRightList"></ol></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: PRODUCTION OPS & REGISTRY -->
+    <section class="view" id="view-ops">
+      <div class="card">
+        <div class="card-hd">
+          <span class="card-title">实时服务遥测与健康度</span>
+          <div style="display:flex;gap:12px;font-size:11.5px">
+            <a href="/api/ops/prometheus" target="_blank" class="mono">/api/ops/prometheus ↗</a>
+            <a href="/api/health" target="_blank" class="mono">/api/health ↗</a>
+          </div>
+        </div>
+        <div class="card-bd">
+          <div class="ops-kpis" id="opsCards"><div class="empty">加载遥测指标…</div></div>
+        </div>
+      </div>
+
+      <div class="ops-cols">
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title">模型注册表与原子切换</span>
+            <button class="btn sm danger" id="rollbackBtn">一键回滚</button>
+          </div>
+          <div class="card-bd" id="opsRegistry"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd"><span class="card-title">分层实验 · rank_model</span></div>
+          <div class="card-bd" id="opsArms"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title">位置偏差与 SNIPS 去偏</span>
+            <span class="mono" style="font-size:11px;color:var(--emerald)" id="snipsVal">—</span>
+          </div>
+          <div class="card-bd" id="opsPosBias"></div>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
 
-<!-- ============ 相似内容模态框 ============ -->
-<div class="modal-mask" id="modalMask">
-  <div class="modal" id="modalBox"></div>
+<!-- Slide-Over Item Inspector Drawer -->
+<div class="drawer-mask" id="drawerMask">
+  <aside class="drawer" id="drawerBox"></aside>
 </div>
 <div class="toast" id="toast"></div>
 
 <script>
 "use strict";
 const $ = (s) => document.querySelector(s);
-const state = { bootstrap: null, uid: null, profile: null, model: "auto",
-  topn: 10, mmr: true, lam: 0.7, cold: 0, lastResp: null, uShown: 40 };
+const state = {
+  bootstrap: null, uid: null, profile: null,
+  model: "auto", topn: 10, mmr: true, lam: 0.7, cold: 0,
+  cmpLeft: "deepfm", cmpRight: "din",
+  lastResp: null, uShown: 45, view: "workbench"
+};
 
-/* ---------- 工具 ---------- */
+const GENRE_ACCENTS = [
+  "#2563eb", "#0891b2", "#059669", "#d97706", "#e11d48", "#4f46e5", "#0d9488", "#334155"
+];
+
+function accentFor(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return GENRE_ACCENTS[h % GENRE_ACCENTS.length];
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
 async function api(path) {
   const r = await fetch(path);
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }
 async function post(path, body) {
-  const r = await fetch(path, { method: "POST",
-    headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const r = await fetch(path, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }
-function esc(s) { return String(s).replace(/[&<>"']/g, c =>
-  ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 3200); }
+function toast(msg) {
+  const el = $("#toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2800);
+}
 function fmtMs(v) { return v >= 100 ? v.toFixed(0) : v.toFixed(1); }
-function star(r) { return r >= 4.3 ? "★★★★★" : r >= 3.8 ? "★★★★" : r >= 3.2 ? "★★★" : "★★"; }
 
-/* ---------- 用户列表 ---------- */
+/* ---------- Theme & Navigation ---------- */
+$("#themeBtn").addEventListener("click", () => {
+  document.documentElement.classList.toggle("dark");
+  localStorage.setItem("recsys_theme", document.documentElement.classList.contains("dark") ? "dark" : "light");
+});
+if (localStorage.getItem("recsys_theme") === "dark") document.documentElement.classList.add("dark");
+
+document.querySelectorAll(".nav-tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("on"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("on"));
+    btn.classList.add("on");
+    state.view = btn.dataset.view;
+    $("#view-" + state.view).classList.add("on");
+    if (state.view === "compare") runCompare();
+    if (state.view === "ops") refreshOps();
+  });
+});
+
+/* ---------- Cohort & Persona ---------- */
 function renderUserList() {
   const q = $("#uSearch").value.trim();
   const us = state.bootstrap.users.filter(u => !q || String(u.id).includes(q));
   const shown = us.slice(0, state.uShown);
   $("#uList").innerHTML = shown.map(u => `
-    <div class="urow ${u.id === state.uid ? "on" : ""}" data-uid="${u.id}">
-      <span class="uid">#${u.id}</span><span>${esc(u.occ)}</span>
-      <span class="umeta">${u.gender}·${u.age}·${u.n}条</span>
+    <div class="u-row ${u.id === state.uid ? "on" : ""}" data-uid="${u.id}">
+      <span class="uid">#${u.id}</span>
+      <span class="occ">${esc(u.occ)}</span>
+      <span class="meta">${u.gender} · ${u.age} · ${u.n}</span>
     </div>`).join("") +
     (us.length > shown.length
-      ? `<div class="urow" id="uMore" style="justify-content:center;color:#8b97bd">还有 ${us.length - shown.length} 人，输入 ID 过滤 ↓</div>` : "");
+      ? `<div class="u-row" style="justify-content:center;color:var(--ink-3)">还有 ${us.length - shown.length} 位用户，输入 ID 检索</div>`
+      : "");
 }
-$("#uSearch").addEventListener("input", () => { state.uShown = 40; renderUserList(); });
+$("#uSearch").addEventListener("input", () => { state.uShown = 45; renderUserList(); });
 $("#uList").addEventListener("click", (e) => {
-  const row = e.target.closest(".urow"); if (!row || row.id === "uMore") return;
-  selectUser(+row.dataset.uid);
+  const row = e.target.closest(".u-row[data-uid]");
+  if (row) selectUser(+row.dataset.uid);
+});
+$("#randBtn").addEventListener("click", () => {
+  if (!state.bootstrap) return;
+  selectUser(Math.floor(Math.random() * state.bootstrap.num_users));
 });
 
-/* ---------- 用户画像 ---------- */
 async function selectUser(uid) {
   state.uid = uid;
   renderUserList();
   $("#curUid").textContent = "#" + uid;
+  $("#profUid").textContent = "#" + uid;
   try {
-    state.profile = await api(`/api/user/${uid}`);
-    const p = state.profile;
+    const p = await api(`/api/user/${uid}`);
+    state.profile = p;
     $("#uProfile").innerHTML = `
-      <h2>👤 用户 #${uid} 画像</h2>
-      <div class="umeta-row">
-        <span class="chip">${p.gender === "M" ? "男" : "女"}</span>
-        <span class="chip"><b>${esc(p.age)}</b> 岁</span>
-        <span class="chip">${esc(p.occ)}</span>
-        <span class="chip">行为 <b>${p.n_ratings}</b> 条</span>
-        <span class="chip">均分 <b>${p.mean_rating}</b></span>
-        <span class="chip">活跃 <b>${p.active_months}</b> 月</span>
+      <div class="tags">
+        <span class="tag">${p.gender === "M" ? "男" : "女"}</span>
+        <span class="tag"><b>${esc(p.age)}</b> 岁</span>
+        <span class="tag">${esc(p.occ)}</span>
+        <span class="tag">行为 <b>${p.n_ratings}</b></span>
+        <span class="tag">均分 <b>${p.mean_rating}</b></span>
+        <span class="tag">活跃 <b>${p.active_months}m</b></span>
       </div>
-      <div style="margin-bottom:6px;font-size:11.5px;color:var(--sub)">兴趣类目分布（近 50 条历史）</div>
-      ${p.genre_dist.map(g => `
-        <div class="gbar-row">
-          <span class="gl">${esc(g.name)}</span>
-          <span class="gt"><i style="width:${Math.min(100, g.frac * 260)}%"></i></span>
+      <div class="sec-lbl">近 50 条行为类目偏好</div>
+      ${p.genre_dist.slice(0, 8).map(g => `
+        <div class="gbar">
+          <span class="gn">${esc(g.name)}</span>
+          <span class="gt"><i style="width:${Math.min(100, g.frac * 240)}%"></i></span>
           <span class="gv">${(g.frac * 100).toFixed(0)}%</span>
         </div>`).join("")}
-      <div style="margin:10px 0 4px;font-size:11.5px;color:var(--sub)">最近看过的内容（新→旧）</div>
-      <div class="hist">${p.history.slice(0, 18).map(h => `
-        <div class="hcard" onclick="openItem(${h.item})">
-          <div class="t">${esc(h.title)}</div>
-          <div class="g">${esc(h.genres)}</div>
-          <div class="r">${h.rating >= 4 ? "💚" : "⭐".repeat(Math.max(1, Math.round(h.rating/2)))} ${h.rating}</div>
+      <div class="sec-lbl">近期交互记录</div>
+      <div class="hist-strip">${p.history.slice(0, 14).map(h => `
+        <div class="h-item" onclick="openItem(${h.item})">
+          <div class="ht" title="${esc(h.title)}">${esc(h.title)}</div>
+          <div class="hg">${esc(h.genres)}</div>
+          <div class="hr">★ ${h.rating}.0</div>
         </div>`).join("")}</div>`;
-  } catch (err) { toast("加载用户画像失败: " + err.message); }
+  } catch (err) {
+    toast("画像加载失败: " + err.message);
+  }
   recommend();
+  if (state.view === "compare") runCompare();
 }
 
-/* ---------- 推荐 ---------- */
+/* ---------- Pipeline Recommendation ---------- */
 let recTimer = null;
 function recommend() {
-  if (!state.uid || recTimer) return;
-  recTimer = setTimeout(() => { recTimer = null; doRecommend(); }, 50);
+  if (state.uid == null || recTimer) return;
+  recTimer = setTimeout(() => { recTimer = null; doRecommend(); }, 40);
 }
+
 async function doRecommend() {
   const url = `/api/recommend?user=${state.uid}&model=${state.model}&topn=${state.topn}` +
     `&lam=${state.mmr ? state.lam : 0}&rerank=${state.mmr}&cold=${state.cold}`;
-  $("#rGrid").innerHTML = `<div class="loading"><span class="spin"></span>召回 → 精排 → 重排 计算中…</div>`;
+  $("#rGrid").innerHTML = `<div class="empty">正在执行多路召回 → 精排 → 重排…</div>`;
   try {
     const r = await api(url);
     if (r.error) { toast("推荐失败: " + r.error); return; }
     state.lastResp = r;
-    $("#sLat").textContent = fmtMs(r.latency.total) + "ms";
-    const armTag = r.model === "auto" ? "" :
-      (r.arm === "manual:" + r.model
-        ? `手动 ${r.model}` : `分桶 ${r.arm} → ${r.model}`);
-    $("#reqInfo").innerHTML =
-      `请求 <code>${esc(r.request_id || "")}</code> · ${esc(armTag)} ` +
-      `${r.cache_hit ? '<span style="color:var(--green)">⚡候选缓存命中</span>' : "全量召回"}` +
-      ` · 护栏拦截 ${r.guardrail?.blocked ?? 0} 条` +
-      (r.guardrail_relaxed ? ' <span style="color:var(--gold)">（已降级：跳过频控/曝光规则保供给）</span>' : "");
-    renderLatency(r); renderFunnel(r); renderDiversity(r); renderResults(r);
+    $("#sLat").textContent = fmtMs(r.latency.total) + " ms";
+    const armText = r.arm === "manual:" + r.model ? `manual · ${r.model}` : `bucket ${r.arm} → ${r.model}`;
+    $("#reqInfo").innerHTML = `
+      <span class="pill-badge">req ${esc((r.request_id || "").slice(0, 8))}</span>
+      <span class="pill-badge">${esc(armText)}</span>
+      <span class="pill-badge ${r.cache_hit ? "ok" : ""}">${r.cache_hit ? "CACHE HIT" : "FULL RECALL"}</span>
+      <span class="pill-badge ${r.guardrail_relaxed ? "warn" : ""}">护栏拦截 ${r.guardrail?.blocked ?? 0}${r.guardrail_relaxed ? " · 已降级保供给" : ""}</span>`;
+    renderLatency(r);
+    renderFunnel(r);
+    renderDiversity(r);
+    renderResults(r);
     refreshOps();
   } catch (err) {
-    $("#rGrid").innerHTML = `<div class="empty">😅 请求失败：${esc(err.message)}</div>`;
+    $("#rGrid").innerHTML = `<div class="empty">请求异常：${esc(err.message)}</div>`;
   }
 }
 
 function renderLatency(r) {
   const L = r.latency;
   const segs = [
-    ["热度", L.hot || 0, "lhot"], ["ItemCF", L.icf || 0, "licf"],
-    ["双塔", L.tt || 0, "ltt"], ["精排", L.rank || 0, "lrank"], ["重排", L.rerank || 0, "lrr"],
+    ["热度榜", L.hot || 0, "c-hot"],
+    ["ItemCF", L.icf || 0, "c-icf"],
+    ["双塔向量", L.tt || 0, "c-tt"],
+    ["精排打分", L.rank || 0, "c-rank"],
+    ["MMR 重排", L.rerank || 0, "c-rr"],
   ];
   const recallMs = (L.hot || 0) + (L.icf || 0) + (L.tt || 0);
-  $("#lbar").innerHTML = segs.map(([n, v, c]) => {
-    const w = Math.max(2, v / L.total * 100);
-    return `<i class="${c}" style="width:${w}%" title="${n} ${fmtMs(v)}ms">${v / L.total > .14 ? n : ""}</i>`;
-  }).join("");
+  const tot = Math.max(L.total || 1, 0.1);
+  $("#recallSub").textContent = `Recall ${fmtMs(recallMs)}ms · Fuse ${fmtMs(L.fuse || 0)}ms`;
+  $("#lbar").innerHTML = segs.map(([n, v, c]) =>
+    `<i class="${c}" style="width:${Math.max(2, v / tot * 100)}%" title="${n}: ${fmtMs(v)}ms"></i>`).join("");
   $("#llist").innerHTML = segs.map(([n, v, c]) =>
-    `<div><span class="dot ${c}"></span>${n} ${fmtMs(v)}ms</div>`).join("") +
-    `<div style="margin-top:4px;border-top:1px dashed var(--line);padding-top:4px">
-       召回合计 ${fmtMs(recallMs)}ms · 融合 ${fmtMs(L.fuse || 0)}ms</div>`;
-  $("#ltotal").innerHTML = `${fmtMs(L.total)} <small>ms 端到端（含 ${fmtMs(recallMs)}ms 召回）</small>`;
+    `<div class="row"><span><span class="dot ${c}"></span>${n}</span><span class="mono">${fmtMs(v)}ms</span></div>`).join("");
+  $("#ltotal").textContent = fmtMs(L.total);
 }
 
 function renderFunnel(r) {
   const C = r.channels;
-  const nodes = [
-    ["hot", "热度榜", C["热度"] ?? 0], ["icf", "ItemCF", C["ItemCF"] ?? 0],
-    ["tt", "双塔向量", C["双塔"] ?? 0], ["cold", "冷启注入", C["冷启"] ?? 0],
-    ["fuse", "融合候选", C["融合"] ?? 0], [null, "精排打分", C["融合"] ?? 0],
-    [null, "最终展示", r.items.length],
+  const sources = [
+    { name: "热度榜", n: C["热度"] ?? 0, color: "#e11d48", y: 18 },
+    { name: "ItemCF", n: C["ItemCF"] ?? 0, color: "#0284c7", y: 50 },
+    { name: "双塔向量", n: C["双塔"] ?? 0, color: "#2563eb", y: 82 },
+    { name: "冷启注入", n: C["冷启"] ?? 0, color: "#059669", y: 114 },
   ];
-  $("#funnel").innerHTML = nodes.map(([cls, name, v], i) =>
-    (i > 0 ? '<span class="farrow">→</span>' : "") +
-    `<div class="fnode ${cls || ""}"><b>${v}</b><span>${name}</span></div>`).join("");
+  const fused = C["融合"] ?? 0;
+  const blocked = r.guardrail?.blocked ?? 0;
+  const finalN = r.items.length;
+  $("#guardSub").textContent = `Guardrail -${blocked}`;
+
+  const paths = sources.map(s => {
+    const sw = Math.max(1.5, Math.min(12, s.n / 8));
+    return `
+      <path d="M 102 ${s.y} C 148 ${s.y}, 152 66, 198 66" fill="none" stroke="${s.color}" stroke-width="${sw}" stroke-opacity="0.32"/>
+      <rect x="4" y="${s.y - 12}" width="98" height="24" rx="5" fill="var(--surface-2)" stroke="var(--border)"/>
+      <circle cx="14" cy="${s.y}" r="3.5" fill="${s.color}"/>
+      <text x="23" y="${s.y + 4}" fill="var(--ink-2)" font-size="10.5">${s.name}</text>
+      <text x="95" y="${s.y + 4}" text-anchor="end" fill="var(--ink)" font-family="var(--font-mono)" font-size="11" font-weight="600">${s.n}</text>`;
+  }).join("");
+
+  $("#funnel").innerHTML = `
+    <svg class="funnel-svg" viewBox="0 0 430 132" preserveAspectRatio="xMidYMid meet">
+      ${paths}
+      <path d="M 288 66 L 336 66" fill="none" stroke="var(--accent)" stroke-width="6" stroke-opacity="0.32"/>
+      <rect x="198" y="36" width="90" height="60" rx="7" fill="var(--surface-2)" stroke="var(--border)"/>
+      <text x="243" y="56" text-anchor="middle" fill="var(--ink-3)" font-size="10">RRF 融合精排</text>
+      <text x="243" y="79" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="17" font-weight="700">${fused}</text>
+      <rect x="336" y="36" width="88" height="60" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity="0.45"/>
+      <text x="380" y="56" text-anchor="middle" fill="var(--accent)" font-size="10" font-weight="600">最终曝光</text>
+      <text x="380" y="79" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="17" font-weight="700">${finalN}</text>
+    </svg>`;
 }
 
 function renderDiversity(r) {
   const b = r.diversity.before, a = r.diversity.after;
   const on = state.mmr && state.lam > 0;
+  const ildDelta = a.ild - b.ild;
+  $("#mmrTag").textContent = on ? `λ = ${state.lam.toFixed(2)}` : "OFF";
   $("#dvg").innerHTML = `
-    <div class="dvbox"><h3>重排前 ILD / 类目覆盖</h3>
-      <div class="big">${b.ild.toFixed(3)}</div><div class="cap">覆盖率 ${(b.coverage * 100).toFixed(0)}%</div></div>
-    <div class="dvbox ${on ? "hl" : ""}"><h3>重排后 ILD / 类目覆盖</h3>
-      <div class="big">${a.ild.toFixed(3)}</div><div class="cap">覆盖率 ${(a.coverage * 100).toFixed(0)}% · ${on ? "MMR λ=" + state.lam.toFixed(2) : "未启用"}</div></div>`;
+    <div class="div-box">
+      <div class="k">重排前 ILD</div>
+      <div class="v">${b.ild.toFixed(3)}</div>
+      <div class="s">覆盖 ${(b.coverage * 100).toFixed(0)}%</div>
+    </div>
+    <div class="div-box ${on ? "active" : ""}">
+      <div class="k">重排后 ILD</div>
+      <div class="v">${a.ild.toFixed(3)}</div>
+      <div class="s">覆盖 ${(a.coverage * 100).toFixed(0)}% (${ildDelta >= 0 ? "+" : ""}${ildDelta.toFixed(3)})</div>
+    </div>`;
 }
 
 function renderResults(r) {
   const mx = Math.max(...r.items.map(i => i.score || 0), 1e-9);
-  $("#rGrid").innerHTML = r.items.map((it, idx) => `
-    <div class="mcard" onclick="openItem(${it.item})">
-      <div class="rk">${idx + 1}</div>
-      ${it.cold ? '<span class="coldflag">❄ 冷启动</span>' : ""}
-      <div class="t">${esc(it.title)}</div>
-      <div class="g">${it.genres.split("|").slice(0, 4).map(g => `<span class="gtag">${esc(g)}</span>`).join("")}</div>
-      <div class="why">${it.why.map(w =>
-        `<i class="w-${{"热度":"hot","ItemCF":"icf","双塔":"tt","冷启":"cold","内容相似":"tt"}[w] || "tt"}">${esc(w)}</i>`).join("")}</div>
-      <div class="sbar"><i style="width:${Math.max(4, (it.score || 0) / mx * 100)}%"></i></div>
-      <div class="mrow">
+  $("#rGrid").innerHTML = r.items.map((it, idx) => {
+    const chCls = { "热度":"ch-hot", "ItemCF":"ch-icf", "双塔":"ch-tt", "冷启":"ch-cold" };
+    return `
+    <div class="item-card" style="--card-accent:${accentFor(it.genres)}" onclick="openItem(${it.item})">
+      <div class="ic-top">
+        <span class="ic-rank">${String(idx + 1).padStart(2, "0")}</span>
+        ${it.cold ? '<span class="ic-cold">COLD START</span>' : `<span class="mono" style="font-size:10px;color:var(--ink-3)">#${it.item}</span>`}
+      </div>
+      <div class="ic-title">${esc(it.title)}</div>
+      <div class="ic-genres">${it.genres.split("|").slice(0, 3).map(g => `<span class="ic-genre">${esc(g)}</span>`).join("")}</div>
+      <div class="ic-why">${it.why.map(w => `<span class="ch-tag ${chCls[w] || "ch-tt"}">${esc(w)}</span>`).join("")}</div>
+      <div class="score-bar"><i style="width:${Math.max(4, (it.score || 0) / mx * 100)}%"></i></div>
+      <div class="ic-foot">
         <span>pCTR <b>${(it.score * 100).toFixed(1)}%</b>${it.cvr != null ? ` · pCVR <b>${(it.cvr * 100).toFixed(1)}%</b>` : ""}</span>
-        <span class="fb">
-          <i onclick="fb(event,${it.item},${idx},'like')" title="点赞">👍</i>
-          <i onclick="fb(event,${it.item},${idx},'dislike')" title="不感兴趣">👎</i>
+        <span class="fb-btns">
+          <button class="fb-btn" onclick="fb(event,${it.item},${idx},'like')" title="正反馈 (Like)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>
+          </button>
+          <button class="fb-btn down" onclick="fb(event,${it.item},${idx},'dislike')" title="负反馈 (Dislike)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>
+          </button>
         </span>
       </div>
-      <span class="star" style="display:block;margin-top:2px">${star(it.mean_rating)} <b>${it.mean_rating}</b> (${it.n_users})</span>
-    </div>`).join("");
-  // 重排前后对比
+      <div class="ic-rating">口碑 <span>★ ${it.mean_rating}</span> · ${it.n_users.toLocaleString()} 人评分</div>
+    </div>`;
+  }).join("");
+
   const show = state.mmr && state.lam > 0;
   $("#cmpWrap").style.display = show ? "grid" : "none";
   if (show) {
-    const pos = new Map(r.items.map((x, i) => [x.item, i]));
     $("#cmpBefore").innerHTML = r.before.slice(0, 10).map((it, i) => `
-      <li><span class="n">${i + 1}</span><span class="tt2">${esc(it.title)}</span>
-        <span class="sc">${(it.score * 100).toFixed(1)}%</span></li>`).join("");
+      <li><span class="diff-n">${String(i + 1).padStart(2, "0")}</span>
+      <span class="diff-t">${esc(it.title)}</span>
+      <span class="diff-s">${(it.score * 100).toFixed(1)}%</span></li>`).join("");
     $("#cmpAfter").innerHTML = r.items.slice(0, 10).map((it, i) => {
       const old = r.before.findIndex(b => b.item === it.item);
       const d = old - i;
-      return `<li><span class="n">${i + 1}</span><span class="tt2">${esc(it.title)}</span>
-        ${old >= 0 && d !== 0 ? `<span class="${d > 0 ? "up" : "down"}">${d > 0 ? "↑" + d : "↓" + (-d)}</span>` : ""}
-        <span class="sc">${(it.score * 100).toFixed(1)}%</span></li>`;
+      const badge = old < 0 ? `<span class="delta new">NEW</span>`
+        : d > 0 ? `<span class="delta up">+${d}</span>`
+        : d < 0 ? `<span class="delta dn">${d}</span>` : "";
+      return `<li><span class="diff-n">${String(i + 1).padStart(2, "0")}</span>
+        <span class="diff-t">${esc(it.title)}</span>${badge}
+        <span class="diff-s">${(it.score * 100).toFixed(1)}%</span></li>`;
     }).join("");
   }
 }
 
-/* ---------- 相似内容模态框 ---------- */
+/* ---------- Dual-Model Split-View Comparator ---------- */
+async function runCompare() {
+  if (state.uid == null) return;
+  $("#cmpLeftList").innerHTML = `<div class="empty">运行对照中…</div>`;
+  $("#cmpRightList").innerHTML = `<div class="empty">运行对照中…</div>`;
+  try {
+    const res = await api(`/api/compare?user=${state.uid}&left=${state.cmpLeft}&right=${state.cmpRight}&topn=${state.topn}&lam=${state.mmr ? state.lam : 0}&rerank=${state.mmr}&cold=${state.cold}`);
+    $("#cmpKpis").innerHTML = `
+      <div class="kpi-box"><div class="k">Top-${res.topn} 重合度 (Jaccard)</div><div class="v">${(res.jaccard * 100).toFixed(1)}%</div><div class="s">${res.overlap_count} / ${res.topn} 共同命中</div></div>
+      <div class="kpi-box"><div class="k">${res.left_model.toUpperCase()} 平均 pCTR</div><div class="v">${(res.mean_score_left * 100).toFixed(1)}%</div><div class="s">延迟 ${fmtMs(res.left.latency.total)}ms</div></div>
+      <div class="kpi-box"><div class="k">${res.right_model.toUpperCase()} 平均 pCTR</div><div class="v">${(res.mean_score_right * 100).toFixed(1)}%</div><div class="s">延迟 ${fmtMs(res.right.latency.total)}ms</div></div>
+      <div class="kpi-box"><div class="k">重排后多样性对比</div><div class="v">${res.left.diversity.after.ild.toFixed(3)} / ${res.right.diversity.after.ild.toFixed(3)}</div><div class="s">Left ILD vs Right ILD</div></div>`;
+
+    $("#cmpLeftTitle").textContent = `Baseline · ${res.left_model.toUpperCase()}`;
+    $("#cmpRightTitle").textContent = `Treatment · ${res.right_model.toUpperCase()}`;
+    $("#cmpLeftMeta").textContent = `E2E ${fmtMs(res.left.latency.total)}ms`;
+    $("#cmpRightMeta").textContent = `E2E ${fmtMs(res.right.latency.total)}ms`;
+
+    const renderList = (items, side) => items.map((it, i) => {
+      let badge = "";
+      if (it.other_pos == null) badge = `<span class="delta new">ONLY ${side}</span>`;
+      else if (it.delta > 0) badge = `<span class="delta up">+${it.delta}</span>`;
+      else if (it.delta < 0) badge = `<span class="delta dn">${it.delta}</span>`;
+      return `<li style="cursor:pointer" onclick="openItem(${it.item})">
+        <span class="diff-n">${String(i + 1).padStart(2, "0")}</span>
+        <span class="diff-t">${esc(it.title)}</span>
+        ${badge}
+        <span class="diff-s">${(it.score * 100).toFixed(1)}%</span>
+      </li>`;
+    }).join("");
+    $("#cmpLeftList").innerHTML = renderList(res.left.items, "L");
+    $("#cmpRightList").innerHTML = renderList(res.right.items, "R");
+  } catch (err) {
+    toast("模型对照失败: " + err.message);
+  }
+}
+
+/* ---------- Slide-Over Item Drawer ---------- */
 async function openItem(iid) {
-  const mask = $("#modalMask"), box = $("#modalBox");
+  const mask = $("#drawerMask"), box = $("#drawerBox");
   mask.classList.add("show");
-  box.innerHTML = `<div class="loading"><span class="spin"></span>加载中…</div>`;
-  // 打开详情 = 一次隐式点击反馈（进事件流，闭环上报）
+  box.innerHTML = `<div class="drawer-hd"><span class="card-title">内容特征与相似召回</span><button class="icon-btn" onclick="closeDrawer()">✕</button></div><div class="drawer-bd"><div class="empty">加载内容向量近邻…</div></div>`;
   if (state.lastResp && state.lastResp.request_id && state.uid != null) {
     const pos = state.lastResp.items.findIndex(x => x.item === iid);
-    if (pos >= 0) post("/api/feedback", { request_id: state.lastResp.request_id,
-      user: state.uid, item: iid, pos, event: "click" }).then(refreshOps).catch(() => {});
+    if (pos >= 0) {
+      post("/api/feedback", {
+        request_id: state.lastResp.request_id, user: state.uid, item: iid, pos, event: "click"
+      }).then(refreshOps).catch(() => {});
+    }
   }
   try {
-    const [sim, det] = await Promise.all([
-      api(`/api/item/${iid}/similar?k=9`), api(`/api/item/${iid}`)]);
-    const it = det;
+    const [sim, it] = await Promise.all([api(`/api/item/${iid}/similar?k=9`), api(`/api/item/${iid}`)]);
     box.innerHTML = `
-      <span class="close" onclick="closeModal()">✕</span>
-      <h3>「看了又看」 · ${esc(it.title)}</h3>
-      <div class="msub">基于内容语义向量（bge-small，余弦相似度 Top-9）· 编号 #${it.item}${it.pop_rank ? ` · 全库热度第 ${it.pop_rank} 名` : ""}</div>
-      <div class="mstats">
-        <span class="chip">口碑 <b>${star(it.mean_rating)} ${it.mean_rating}</b></span>
-        <span class="chip">质量分 <b>${it.quality}</b></span>
-        <span class="chip">覆盖用户 <b>${it.n_users}</b></span>
-        ${it.cold ? '<span class="chip" style="color:var(--cold)">❄ 冷启动物品</span>' : ""}
+      <div class="drawer-hd">
+        <div>
+          <div style="font-size:15px;font-weight:650">${esc(it.title)}</div>
+          <div class="mono" style="font-size:11px;color:var(--ink-3)">Item #${it.item} · ${esc(it.genres)}</div>
+        </div>
+        <button class="icon-btn" onclick="closeDrawer()" aria-label="关闭">✕</button>
       </div>
-      <div class="sgrid">${sim.items.map(s => `
-        <div class="scard" onclick="openItem(${s.item})">
-          <div class="t">${esc(s.title)}</div>
-          <div class="sim">相似度 ${(s.score * 100).toFixed(1)}%</div>
-          <div class="g">${esc(s.genres)}</div>
-        </div>`).join("")}</div>`;
-  } catch (err) { box.innerHTML = `<div class="empty">加载失败：${esc(err.message)}</div>`; }
+      <div class="drawer-bd">
+        <div class="tags">
+          <span class="tag">口碑 <b>★ ${it.mean_rating}</b></span>
+          <span class="tag">贝叶斯质量分 <b>${it.quality}</b></span>
+          <span class="tag">覆盖用户 <b>${it.n_users}</b></span>
+          ${it.pop_rank ? `<span class="tag">热度排名 <b>#${it.pop_rank}</b></span>` : ""}
+          ${it.cold ? `<span class="tag" style="color:var(--emerald)">冷启动物品</span>` : ""}
+        </div>
+        <div class="sec-lbl">bge-small 内容语义近邻（看了又看 · Top-9）</div>
+        <div class="sim-grid">${sim.items.map(s => `
+          <div class="sim-row" onclick="openItem(${s.item})">
+            <div style="flex:1;min-width:0">
+              <div style="font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.title)}</div>
+              <div style="font-size:10.5px;color:var(--ink-3)">${esc(s.genres)}</div>
+            </div>
+            <span class="mono" style="font-size:11.5px;font-weight:600;color:var(--accent)">${(s.score * 100).toFixed(1)}%</span>
+          </div>`).join("")}</div>
+      </div>`;
+  } catch (err) {
+    box.innerHTML = `<div class="drawer-hd"><span class="card-title">加载失败</span><button class="icon-btn" onclick="closeDrawer()">✕</button></div><div class="drawer-bd"><div class="empty">${esc(err.message)}</div></div>`;
+  }
 }
-function closeModal() { $("#modalMask").classList.remove("show"); }
-$("#modalMask").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeModal(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+function closeDrawer() { $("#drawerMask").classList.remove("show"); }
+$("#drawerMask").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeDrawer(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
-/* ---------- 控件事件 ---------- */
+/* ---------- Controls & Feedback ---------- */
 $("#modelSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   $("#modelSeg").querySelectorAll("button").forEach(x => x.classList.remove("on"));
   b.classList.add("on"); state.model = b.dataset.m; recommend();
 });
+$("#cmpLeftSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  $("#cmpLeftSeg").querySelectorAll("button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); state.cmpLeft = b.dataset.m; runCompare();
+});
+$("#cmpRightSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  $("#cmpRightSeg").querySelectorAll("button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); state.cmpRight = b.dataset.m; runCompare();
+});
+$("#runCmpBtn").addEventListener("click", runCompare);
 $("#topnR").addEventListener("input", (e) => { state.topn = +e.target.value; $("#topnV").textContent = state.topn; });
 $("#topnR").addEventListener("change", recommend);
 $("#mmrSw").addEventListener("click", () => {
@@ -568,106 +1057,95 @@ $("#lamR").addEventListener("change", recommend);
 $("#coldR").addEventListener("input", (e) => { state.cold = +e.target.value; $("#coldV").textContent = state.cold; });
 $("#coldR").addEventListener("change", recommend);
 $("#goBtn").addEventListener("click", recommend);
-$("#randBtn").addEventListener("click", () => {
-  const n = state.bootstrap.num_users;
-  selectUser(Math.floor(Math.random() * n));
-});
 
-/* ---------- 用户反馈（👍/👎/点击 → 事件流） ---------- */
 async function fb(ev, item, pos, event) {
   ev.stopPropagation();
-  if (!state.lastResp || !state.lastResp.request_id) { toast("先执行一次推荐"); return; }
+  if (!state.lastResp || !state.lastResp.request_id) return;
   try {
-    const r = await post("/api/feedback", { request_id: state.lastResp.request_id,
-      user: state.uid, item, pos, event });
-    toast(r.logged ? `已记录「${event === "like" ? "👍 点赞" : "👎 不感兴趣"}」，候选缓存已失效`
-      : "该反馈已记录过（幂等去重）");
+    const r = await post("/api/feedback", {
+      request_id: state.lastResp.request_id, user: state.uid, item, pos, event
+    });
+    toast(r.logged ? `已记录 ${event.toUpperCase()} 反馈并失效该用户候选缓存` : "该反馈已幂等去重");
     refreshOps();
-  } catch (err) { toast("反馈失败: " + err.message); }
+  } catch (err) {
+    toast("反馈写入失败: " + err.message);
+  }
 }
 
-/* ---------- 生产运维面板 ---------- */
-let opsTimer = null;
+/* ---------- Ops Console ---------- */
 async function refreshOps() {
   try {
-    const [ops, fbr] = await Promise.all([
-      api("/api/ops"), api("/api/feedback/report")]);
+    const [ops, fbr] = await Promise.all([api("/api/ops"), api("/api/feedback/report")]);
     let exp = null;
-    try { exp = await api(`/api/experiment?user=${state.uid ?? 0}`); } catch { }
+    try { exp = await api(`/api/experiment?user=${state.uid ?? 0}`); } catch {}
     renderOps(ops, fbr, exp);
-  } catch { /* 面板静默失败 */ }
+  } catch {}
 }
+
 function renderOps(ops, fbr, exp) {
-  const m = ops.metrics, lat = m.latency || {};
-  const drift = ops.drift || {};
-  const cards = [
-    ["总请求", m.counters?.requests ?? 0, "次"],
-    ["p50 / p95 / p99", `${lat.total?.p50 ?? "—"} / ${lat.total?.p95 ?? "—"} / ${lat.total?.p99 ?? "—"}`, "ms"],
-    ["候选缓存命中", ((ops.cache?.hit_rate ?? 0) * 100).toFixed(1), `%（省 ${ops.cache?.saved_ms_total ?? 0}ms 召回）`],
-    ["在线 CTR", ((fbr.online_ctr?.ctr ?? 0) * 100).toFixed(1), `%（${fbr.online_ctr?.clicks ?? 0}/${fbr.online_ctr?.impressions ?? 0}）`],
-    ["分数漂移 PSI", drift.psi ?? "—", drift.drift ? "⚠️ 已触发告警" : "正常"],
-    ["护栏/反馈/错误", `${m.counters?.feedback_like ?? 0}👍 ${m.counters?.feedback_dislike ?? 0}👎`, `err ${m.counters?.errors ?? 0}`],
+  const m = ops.metrics, lat = m.latency || {}, drift = ops.drift || {};
+  const kpis = [
+    ["累计请求", m.counters?.requests ?? 0, `Uptime ${ops.uptime_s}s`],
+    ["P50 / P95 / P99", `${lat.total?.p50 ?? "—"} / ${lat.total?.p95 ?? "—"} / ${lat.total?.p99 ?? "—"}`, "ms 分位延迟"],
+    ["候选缓存命中率", ((ops.cache?.hit_rate ?? 0) * 100).toFixed(1) + "%", `累计节省 ${ops.cache?.saved_ms_total ?? 0}ms`],
+    ["在线 CTR", ((fbr.online_ctr?.ctr ?? 0) * 100).toFixed(1) + "%", `${fbr.online_ctr?.clicks ?? 0} clicks / ${fbr.online_ctr?.impressions ?? 0} imp`],
+    ["分数漂移 PSI", drift.psi ?? "—", drift.drift ? "触发漂移告警" : "分布稳定"],
+    ["反馈事件流", `${m.counters?.feedback_like ?? 0} / ${m.counters?.feedback_dislike ?? 0}`, `Like / Dislike · Err ${m.counters?.errors ?? 0}`],
   ];
-  $("#opsCards").innerHTML = cards.map(c => `
-    <div class="opscard"><span>${c[0]}</span><b>${c[1]}</b><i>${c[2]}</i></div>`).join("");
+  $("#opsCards").innerHTML = kpis.map(([k, v, s]) => `
+    <div class="kpi-box"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
 
-  // —— 实验分桶 ——
   const reg = ops.registry || {};
-  const prod = reg.production ?? "—";
-  const armRows = Object.entries(fbr.arms || {}).filter(([,v]) => v.impressions)
-    .map(([a, v]) => `<tr><td>${esc(a)}</td><td>${v.impressions}</td>
-      <td><b style="color:${v.ctr >= 0.085 ? "var(--green)" : "var(--txt)"}">${(v.ctr * 100).toFixed(1)}%</b></td>
-      <td>${v.latency_p50_ms ?? "—"}ms</td></tr>`).join("");
-  $("#opsArms").innerHTML = `
-    <h3>🧪 分层实验 rank_model（你的分桶：${esc(exp?.your_arm ?? "—")} → ${esc(exp?.your_model ?? "—")}）</h3>
-    <table class="optable"><tr><th>arm</th><th>曝光</th><th>在线CTR</th><th>p50</th></tr>
-    ${armRows || '<tr><td colspan=4 class="empty">暂无曝光数据</td></tr>'}</table>
-    <div class="hint">流量切分：${Object.entries(exp?.traffic_split ?? {}).map(([k, v]) => `${k} ${(v * 100).toFixed(0)}%`).join(" / ") || "—"}</div>`;
-
-  // —— 模型注册表 ——
   const models = (reg.models || []).map(mm => `
-    <div class="regrow ${mm.stage === "production" ? "prod" : mm.stage}">
-      <b>${esc(mm.name)}</b>
-      <span class="stage">${mm.stage}</span>
-      <span class="hint">AUC ${mm.metrics?.auc_offline ?? "—"}</span>
-      ${mm.stage !== "production" ? `<button class="mini" onclick="regActivate('${esc(mm.name)}')">上线</button>` : ""}
+    <div class="reg-row ${mm.stage === "production" ? "prod" : ""}">
+      <strong class="mono">${esc(mm.name.toUpperCase())}</strong>
+      <span class="reg-stage">${mm.stage}</span>
+      <span class="mono" style="font-size:11px;color:var(--ink-2);flex:1">AUC ${mm.metrics?.auc_offline ?? "—"}</span>
+      ${mm.stage !== "production" ? `<button class="btn sm accent" onclick="regActivate('${esc(mm.name)}')">上线发布</button>` : ""}
     </div>`).join("");
-  const hist = (ops.registry_history || []).slice(-3).reverse().map(h =>
-    `<div class="hint">· ${new Date(h.ts * 1000).toLocaleTimeString()} ${esc(h.model)} ${h.from}→${h.to} ${esc(h.note || "")}</div>`).join("");
-  $("#opsRegistry").innerHTML = `
-    <h3>🗂 模型注册表（production: <b style="color:var(--green)">${esc(prod)}</b>）</h3>
-    ${models}
-    <button class="mini warn" onclick="regRollback()">⏪ 一键回滚上一版</button>
-    <div style="margin-top:6px">${hist}</div>`;
+  const hist = (ops.registry_history || []).slice(-4).reverse().map(h =>
+    `<div class="mono" style="font-size:10.5px;color:var(--ink-3);margin-top:4px">${new Date(h.ts * 1000).toLocaleTimeString()} · ${esc(h.model)} (${h.from} → ${h.to})</div>`).join("");
+  $("#opsRegistry").innerHTML = models + (hist ? `<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px">${hist}</div>` : "");
 
-  // —— 位置偏差 ——
+  const armRows = Object.entries(fbr.arms || {}).filter(([, v]) => v.impressions).map(([a, v]) => `
+    <tr><td class="mono">${esc(a)}</td><td class="mono">${v.impressions}</td>
+    <td class="mono" style="font-weight:600;color:${v.ctr >= 0.085 ? "var(--emerald)" : "var(--ink)"}">${(v.ctr * 100).toFixed(1)}%</td>
+    <td class="mono">${v.latency_p50_ms ?? "—"}ms</td></tr>`).join("");
+  $("#opsArms").innerHTML = `
+    <div class="tags" style="margin-bottom:10px">
+      <span class="tag">当前分桶 <b>${esc(exp?.your_arm ?? "—")}</b></span>
+      <span class="tag">路由模型 <b>${esc(exp?.your_model ?? "—")}</b></span>
+    </div>
+    <table class="tbl"><thead><tr><th>Arm</th><th>曝光</th><th>在线 CTR</th><th>P50</th></tr></thead>
+    <tbody>${armRows || '<tr><td colspan="4" class="empty" style="padding:18px 0">暂无曝光日志</td></tr>'}</tbody></table>
+    <div class="mono" style="margin-top:10px;font-size:10.5px;color:var(--ink-3)">流量配比：${Object.entries(exp?.traffic_split ?? {}).map(([k, v]) => `${k} ${(v * 100).toFixed(0)}%`).join(" · ") || "—"}</div>`;
+
   const pb = (fbr.position_bias || []).slice(0, 8);
   const mx = Math.max(0.001, ...pb.map(p => p.ctr || 0));
-  $("#opsPosBias").innerHTML = `
-    <h3>📉 位置偏差（各坑位在线 CTR）· SNIPS 去偏 CTR：${fbr.snips != null ? (fbr.snips * 100).toFixed(2) + "%" : "—"}</h3>
-    ${pb.map(p => `<div class="pbrow"><span>#${p.pos}</span>
-      <div class="pbbar"><i style="width:${(p.ctr / mx * 100).toFixed(1)}%"></i></div>
-      <b>${(p.ctr * 100).toFixed(1)}%</b></div>`).join("") || '<div class="empty">暂无点击数据</div>'}`;
+  $("#snipsVal").textContent = fbr.snips != null ? `SNIPS ${(fbr.snips * 100).toFixed(2)}%` : "SNIPS —";
+  $("#opsPosBias").innerHTML = pb.length
+    ? pb.map(p => `<div class="pb-row"><span class="mono" style="color:var(--ink-3)">#${p.pos}</span><div class="pb-track"><i style="width:${(p.ctr / mx * 100).toFixed(1)}%"></i></div><span class="mono" style="text-align:right;font-weight:600">${(p.ctr * 100).toFixed(1)}%</span></div>`).join("")
+    : `<div class="empty" style="padding:18px 0">产生点击反馈后自动计算各坑位 CTR 衰减</div>`;
 }
+
 async function regActivate(name) {
   try {
-    const r = await post("/api/registry/activate", { name });
-    toast(`✅ ${name} 已上线（production）`);
-    state.model = "auto";           // 回到实验分桶模式看效果
-    document.querySelectorAll("#modelSeg button").forEach(b =>
-      b.classList.toggle("on", b.dataset.m === "auto"));
+    await post("/api/registry/activate", { name });
+    toast(`模型 ${name.toUpperCase()} 已原子切换至 Production`);
+    state.model = "auto";
+    $("#modelSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.m === "auto"));
     refreshOps(); recommend();
   } catch (err) { toast("上线失败: " + err.message); }
 }
-async function regRollback() {
+$("#rollbackBtn").addEventListener("click", async () => {
   try {
     const r = await post("/api/registry/rollback", {});
-    toast(r.rolled_back_to ? `⏪ 已回滚到 ${r.rolled_back_to}` : "没有可回滚的历史版本");
+    toast(r.rolled_back_to ? `已回滚至 ${r.rolled_back_to.toUpperCase()}` : "无历史版本可回滚");
     refreshOps();
   } catch (err) { toast("回滚失败: " + err.message); }
-}
+});
 
-/* ---------- 启动 ---------- */
+/* ---------- Bootstrap ---------- */
 (async function init() {
   try {
     state.bootstrap = await api("/api/bootstrap");
@@ -676,11 +1154,11 @@ async function regRollback() {
     $("#sCold").textContent = state.bootstrap.num_cold;
     renderUserList();
     refreshOps();
-    opsTimer = setInterval(refreshOps, 5000);   // 运维面板 5s 自刷新
-    selectUser(7);   // 与 CLI demo 同一个默认用户
+    setInterval(refreshOps, 5000);
+    selectUser(7);
   } catch (err) {
-    toast("初始化失败: " + err.message);
-    $("#rGrid").innerHTML = `<div class="empty">无法连接 API，请确认 webapp/server.py 正在运行</div>`;
+    toast("无法连接 Serving API: " + err.message);
+    $("#rGrid").innerHTML = `<div class="empty">服务未连接，请运行 python webapp/server.py</div>`;
   }
 })();
 </script>

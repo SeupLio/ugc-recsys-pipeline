@@ -1,0 +1,9 @@
+.git
+.pytest_cache
+__pycache__
+*.pyc
+logs/
+models/
+data/raw/
+data/feedback/
+.env

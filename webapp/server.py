@@ -437,6 +437,58 @@ class RecSysState:
             "latency": {k: round(v, 2) for k, v in t.items()},
         }
 
+    def compare_models(
+        self,
+        uid: int,
+        left: str = "din",
+        right: str = "deepfm",
+        topn: int = 10,
+        lam: float = 0.7,
+        rerank: bool = True,
+        cold_quota: int = 0,
+    ) -> dict:
+        """同用户双模型并排对照：返回两侧推荐列表、排位变化 Δrank、重合度 Jaccard@K。"""
+        if left not in self.models:
+            left = "din"
+        if right not in self.models:
+            right = "deepfm"
+        res_l = self.recommend(uid=uid, model=left, topn=topn, lam=lam, rerank=rerank, cold_quota=cold_quota)
+        res_r = self.recommend(uid=uid, model=right, topn=topn, lam=lam, rerank=rerank, cold_quota=cold_quota)
+        if "error" in res_l:
+            return res_l
+        if "error" in res_r:
+            return res_r
+
+        pos_l = {it["item"]: idx for idx, it in enumerate(res_l["items"])}
+        pos_r = {it["item"]: idx for idx, it in enumerate(res_r["items"])}
+        set_l, set_r = set(pos_l), set(pos_r)
+        union_n = len(set_l | set_r) or 1
+        jaccard = len(set_l & set_r) / union_n
+
+        mean_l = float(np.mean([it["score"] for it in res_l["items"]])) if res_l["items"] else 0.0
+        mean_r = float(np.mean([it["score"] for it in res_r["items"]])) if res_r["items"] else 0.0
+
+        enriched_l = [
+            {**it, "other_pos": pos_r.get(it["item"]), "delta": (pos_r[it["item"]] - idx) if it["item"] in pos_r else None}
+            for idx, it in enumerate(res_l["items"])
+        ]
+        enriched_r = [
+            {**it, "other_pos": pos_l.get(it["item"]), "delta": (pos_l[it["item"]] - idx) if it["item"] in pos_l else None}
+            for idx, it in enumerate(res_r["items"])
+        ]
+        return {
+            "user": uid,
+            "left_model": left,
+            "right_model": right,
+            "topn": topn,
+            "overlap_count": len(set_l & set_r),
+            "jaccard": round(jaccard, 4),
+            "mean_score_left": round(mean_l, 4),
+            "mean_score_right": round(mean_r, 4),
+            "left": {**res_l, "items": enriched_l},
+            "right": {**res_r, "items": enriched_r},
+        }
+
     # ---------------- 生产运维 API ----------------
 
     def log_feedback(self, request_id: str, user: int, item: int,
@@ -516,9 +568,15 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # 静默默认访问日志
         pass
 
+    def _security_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+
     def _json(self, obj, code=200):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
+        self._security_headers()
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -531,6 +589,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "not found"}, 404)
             return
         self.send_response(200)
+        self._security_headers()
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -551,6 +610,15 @@ class Handler(BaseHTTPRequestHandler):
                     uid=int(q.get("user", 7)), model=q.get("model", "auto"),
                     topn=int(q.get("topn", 10)), lam=float(q.get("lam", 0.7)),
                     rerank=q.get("rerank", "1") not in ("0", "false"), cold_quota=int(q.get("cold", 0))))
+            elif u.path == "/api/compare":
+                self._json(STATE.compare_models(
+                    uid=int(q.get("user", 7)),
+                    left=q.get("left", "din"),
+                    right=q.get("right", "deepfm"),
+                    topn=int(q.get("topn", 10)),
+                    lam=float(q.get("lam", 0.7)),
+                    rerank=q.get("rerank", "1") not in ("0", "false"),
+                    cold_quota=int(q.get("cold", 0))))
             elif u.path.startswith("/api/item/"):
                 parts = [p for p in u.path.split("/") if p]
                 iid = int(parts[-1] if not parts[-1] == "similar" else parts[-2])
